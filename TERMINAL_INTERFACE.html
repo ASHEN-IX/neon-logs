@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SECURITY ARCHIVE TERMINAL — PHASE 3</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: linear-gradient(135deg, #0a0e27 0%, #16213e 50%, #0f3460 100%);
+            font-family: 'Courier New', monospace;
+            color: #00ff88;
+            overflow: hidden;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            line-height: 1.6;
+        }
+
+        /* Scanline effect */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: repeating-linear-gradient(
+                0deg,
+                rgba(0, 0, 0, 0.15),
+                rgba(0, 0, 0, 0.15) 1px,
+                transparent 1px,
+                transparent 2px
+            );
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        /* Glitch overlay */
+        @keyframes glitch {
+            0% { transform: translate(0); }
+            20% { transform: translate(-2px, 2px); }
+            40% { transform: translate(-2px, -2px); }
+            60% { transform: translate(2px, 2px); }
+            80% { transform: translate(2px, -2px); }
+            100% { transform: translate(0); }
+        }
+
+        .container {
+            width: 90%;
+            max-width: 1000px;
+            background: rgba(10, 14, 39, 0.9);
+            border: 3px solid #00ff88;
+            box-shadow: 
+                0 0 20px rgba(0, 255, 136, 0.4),
+                inset 0 0 20px rgba(0, 255, 136, 0.1),
+                0 0 50px rgba(0, 100, 255, 0.2);
+            padding: 30px;
+            border-radius: 5px;
+            height: 80vh;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            z-index: 1;
+        }
+
+        .terminal-header {
+            border-bottom: 2px solid #00ff88;
+            padding-bottom: 15px;
+            margin-bottom: 20px;
+            font-weight: bold;
+            text-shadow: 0 0 10px rgba(0, 255, 136, 0.8);
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { text-shadow: 0 0 10px rgba(0, 255, 136, 0.8); }
+            50% { text-shadow: 0 0 20px rgba(0, 255, 136, 1); }
+        }
+
+        .status-bar {
+            display: flex;
+            justify-content: space-between;
+            font-size: 12px;
+            color: #00ccff;
+            margin-bottom: 20px;
+            padding: 10px;
+            background: rgba(0, 50, 100, 0.3);
+            border-left: 3px solid #00ccff;
+        }
+
+        .display-area {
+            flex: 1;
+            background: rgba(0, 20, 40, 0.5);
+            border: 1px solid #00ff8844;
+            padding: 20px;
+            margin-bottom: 20px;
+            overflow-y: auto;
+            font-size: 14px;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+
+        .display-area::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .display-area::-webkit-scrollbar-thumb {
+            background: #00ff88;
+            border-radius: 4px;
+        }
+
+        .input-section {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .prompt {
+            white-space: nowrap;
+            color: #00ccff;
+            font-weight: bold;
+        }
+
+        input {
+            flex: 1;
+            background: transparent;
+            border: none;
+            border-bottom: 1px solid #00ff88;
+            color: #00ff88;
+            font-family: 'Courier New', monospace;
+            font-size: 16px;
+            outline: none;
+            caret-color: #00ff88;
+        }
+
+        input::placeholder {
+            color: #00664488;
+        }
+
+        .log-entry {
+            margin: 15px 0;
+            padding: 10px;
+            border-left: 2px solid #ff0080;
+            background: rgba(255, 0, 128, 0.05);
+        }
+
+        .log-entry.success {
+            border-left-color: #00ff88;
+            background: rgba(0, 255, 136, 0.05);
+            color: #00ff88;
+        }
+
+        .log-entry.error {
+            border-left-color: #ff3333;
+            background: rgba(255, 51, 51, 0.05);
+            color: #ff6666;
+        }
+
+        .log-entry.info {
+            border-left-color: #00ccff;
+            background: rgba(0, 204, 255, 0.05);
+            color: #00ccff;
+        }
+
+        .log-entry.warning {
+            border-left-color: #ffff00;
+            background: rgba(255, 255, 0, 0.05);
+            color: #ffff88;
+        }
+
+        .log-title {
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        .glitch-effect {
+            animation: glitch 0.3s;
+        }
+
+        .hidden-hint {
+            color: #00664488;
+            font-size: 12px;
+            margin-top: 10px;
+        }
+
+        .cursor-blink {
+            animation: blink 1s infinite;
+        }
+
+        @keyframes blink {
+            0%, 49%, 100% { opacity: 1; }
+            50%, 99% { opacity: 0; }
+        }
+
+        .header-line {
+            text-align: center;
+            margin-bottom: 10px;
+            color: #ff0080;
+            text-shadow: 0 0 10px rgba(255, 0, 128, 0.5);
+            font-size: 12px;
+        }
+
+        .discovered-data {
+            background: rgba(0, 255, 136, 0.1);
+            border: 2px solid #00ff88;
+            padding: 15px;
+            margin-top: 20px;
+            border-radius: 3px;
+            text-align: center;
+            font-weight: bold;
+            color: #00ff88;
+        }
+
+        .data-field {
+            margin: 8px 0;
+            font-size: 16px;
+            letter-spacing: 2px;
+        }
+
+        .data-label {
+            color: #00ccff;
+            font-size: 12px;
+            text-transform: uppercase;
+        }
+
+        .computer-name {
+            color: #00ccff;
+        }
+
+        .success-message {
+            color: #00ff88;
+            animation: pulse 1s infinite;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="terminal-header">
+            > IMMORTALITY_PROTOCOL_DATABASE_SYSTEM v3.7.19
+        </div>
+
+        <div class="status-bar">
+            <span>ACCESS LEVEL: Investigator</span>
+            <span class="computer-name">NODE: SEC-ARCHIVE-CORE</span>
+            <span id="status">STANDBY</span>
+        </div>
+
+        <div class="display-area" id="displayArea">
+            <div class="header-line">█ SECURITY LOG RECOVERY SYSTEM █</div>
+            <br>
+            <div>Welcome, Investigator.</div>
+            <div style="margin-top: 10px; color: #00ccff; font-size: 12px;">
+                Type 'help' for available commands.
+            </div>
+            <div style="margin-top: 10px; color: #00664488; font-size: 12px;">
+                Query database for incident A-17 information...
+            </div>
+        </div>
+
+        <div class="input-section">
+            <span class="prompt">></span>
+            <input type="text" id="commandInput" placeholder="enter command..." autocomplete="off">
+        </div>
+    </div>
+
+    <script>
+        const displayArea = document.getElementById('displayArea');
+        const commandInput = document.getElementById('commandInput');
+        const statusBar = document.getElementById('status');
+
+        const correctCommand = 'show_logs --hidden';
+        const alternateCommand = 'show_logs --archive';
+        const alternateForms = ['show_logs --hidden', 'show_logs --archive', 'retrieve --hidden', 'access --hidden'];
+
+        function addOutput(text, className = '') {
+            const div = document.createElement('div');
+            if (className) {
+                div.className = `log-entry ${className}`;
+                div.innerHTML = text;
+            } else {
+                div.textContent = text;
+            }
+            displayArea.appendChild(div);
+            displayArea.scrollTop = displayArea.scrollHeight;
+        }
+
+        function glitchEffect() {
+            displayArea.classList.add('glitch-effect');
+            setTimeout(() => displayArea.classList.remove('glitch-effect'), 300);
+        }
+
+        function revealLogs() {
+            glitchEffect();
+            addOutput('\n⚠ EXECUTING SECURE QUERY ⚠\n', 'warning');
+            
+            setTimeout(() => {
+                addOutput('ARCHIVE ACCESS GRANTED...', 'success');
+                addOutput('DECRYPTING DELETED ENTRIES...', 'info');
+            }, 500);
+
+            setTimeout(() => {
+                addOutput('\n', '');
+                addOutput('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━', 'info');
+                addOutput('SECURITY ARCHIVE — RECOVERED', 'success');
+                addOutput('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━', 'info');
+                addOutput('\n', '');
+                
+                const logEntry = `
+<span class="log-title">Log Entry: #A-17</span>
+Timestamp: 23:47:12
+Status: DELETED (manual override)
+Action: Unauthorized chemical access detected
+Location: Lab Sector 3
+User: [CORRUPTED]
+Trace: partially corrupted
+
+Details: Entry was flagged for removal from standard archive.
+Reason: [REDACTED]
+Recovery Method: Archive redundancy protocol activated
+Data Integrity: 97% recovered
+
+<span style="color: #ffff00; margin-top: 10px; display: block;">
+⚠ ADDITIONAL CONTEXT: This event preceded the primary incident
+  by exactly 47 minutes. Correlation suspected but unconfirmed.
+</span>`;
+
+                addOutput(logEntry, 'success');
+
+                setTimeout(() => {
+                    addOutput('\n\n', '');
+                    const discoveredData = document.createElement('div');
+                    discoveredData.className = 'discovered-data';
+                    discoveredData.innerHTML = `
+<div style="margin-bottom: 20px; letter-spacing: 3px;">
+⚡ INVESTIGATION BREAKTHROUGH DETECTED ⚡
+</div>
+<div class="data-label">CRITICAL EXTRACTION:</div>
+<div class="data-field">TIMESTAMP: 23:47</div>
+<div class="data-field">ID: A-17</div>
+<div style="margin-top: 20px; font-size: 12px; letter-spacing: 1px;">
+✓ Phase 3 Complete
+✓ Investigating Lab Sector 3...
+✓ Preparing Phase 4 Access...
+</div>`;
+                    displayArea.appendChild(discoveredData);
+                    displayArea.scrollTop = displayArea.scrollHeight;
+                    statusBar.innerHTML = '<span style="color: #00ff88;">✓ SUCCESS</span>';
+                    commandInput.disabled = true;
+                    commandInput.style.borderBottomColor = '#00ff88';
+                }, 800);
+            }, 1000);
+        }
+
+        function handleCommand(cmd) {
+            const normalized = cmd.toLowerCase().trim();
+
+            addOutput(`> ${cmd}`, '');
+
+            if (normalized === '') {
+                return;
+            }
+
+            if (normalized === 'help') {
+                addOutput('\n', '');
+                addOutput('Available Commands:', 'info');
+                addOutput('  query <id>        — Search archive for ID', 'info');
+                addOutput('  list_logs          — Display active logs', 'info');
+                addOutput('  status             — System status', 'info');
+                addOutput('  clear              — Clear display', 'info');
+                addOutput('\n[Hint: Some commands have hidden options...]', 'hidden-hint');
+                return;
+            }
+
+            if (normalized === 'clear') {
+                displayArea.innerHTML = '';
+                return;
+            }
+
+            if (normalized === 'status') {
+                addOutput('System Status: OPERATIONAL', 'info');
+                addOutput('Archive Integrity: 98.7%', 'info');
+                addOutput('Hidden Records: PRESENT', 'warning');
+                return;
+            }
+
+            if (normalized === 'list_logs' || normalized === 'logs') {
+                addOutput('Displaying active logs...', 'info');
+                addOutput('Log 2024-0914: System reboot', 'info');
+                addOutput('Log 2024-0915: Standard maintenance', 'info');
+                addOutput('Log 2024-0916: Query processed', 'info');
+                addOutput('[Note: Some entries have been removed from view]', 'warning');
+                return;
+            }
+
+            if (normalized.startsWith('query')) {
+                const id = normalized.split(' ')[1];
+                if (id === 'a-17' || id === 'A-17') {
+                    addOutput('Entry found in deleted archive. Use advanced access to retrieve.', 'warning');
+                } else {
+                    addOutput('No matching entries found.', 'error');
+                }
+                return;
+            }
+
+            // Check for correct commands
+            if (normalized === correctCommand || 
+                normalized === alternateCommand ||
+                normalized === 'retrieve --hidden' ||
+                normalized === 'access --hidden') {
+                revealLogs();
+                return;
+            }
+
+            // Partial hint system
+            if (normalized.includes('--hidden') || normalized.includes('--archive')) {
+                addOutput('Access denied. Incomplete command syntax.', 'error');
+                addOutput('[Hint: Verify the command structure in your memo...]', 'hidden-hint');
+                return;
+            }
+
+            if (normalized.includes('show_logs') || normalized.includes('retrieve') || normalized.includes('access')) {
+                addOutput('access denied', 'error');
+                addOutput('[System: This command may have hidden options...]', 'hidden-hint');
+                return;
+            }
+
+            // Default response
+            addOutput('access denied', 'error');
+        }
+
+        commandInput.addEventListener('keypress', function(event) {
+            if (event.key === 'Enter') {
+                handleCommand(this.value);
+                this.value = '';
+            }
+        });
+
+        // Initial focus
+        commandInput.focus();
+    </script>
+</body>
+</html>
